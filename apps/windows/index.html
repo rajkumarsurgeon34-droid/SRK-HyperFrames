@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; media-src file:; img-src 'self' data: file:" />
+<title>SRK HyperFrames</title>
+<style>
+  :root {
+    --bg: #0b0d12; --panel: #13161e; --panel2: #1a1e29; --line: #262b38;
+    --ink: #f2f4f8; --muted: #9aa3b5; --accent: #ff6a3d; --accent2: #ffb03d; --ok: #3ddc97; --bad: #ff5470;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel2); color: var(--ink);
+    padding: 9px 16px; border-radius: 10px; transition: .15s; }
+  button:hover { border-color: #3a4152; background: #20253282; }
+  button.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); border: 0; color: #1a0d05; font-weight: 600; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.ghost { background: transparent; }
+  button.danger:hover { border-color: var(--bad); color: var(--bad); }
+  input, select { font: inherit; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; }
+  input:focus, select:focus { outline: 2px solid #ff6a3d55; border-color: var(--accent); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+
+  .app { display: grid; grid-template-columns: 300px 1fr; grid-template-rows: 64px 1fr auto; height: 100vh; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 0 22px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .logo { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: grid; place-items: center; font-weight: 800; color: #1a0d05; font-size: 14px; letter-spacing: .5px; }
+  header h1 { font-size: 19px; margin: 0; font-weight: 650; }
+  header .by { color: var(--muted); font-size: 13px; }
+  header .spacer { flex: 1; }
+
+  aside { border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+  aside .top { padding: 16px; display: grid; gap: 8px; }
+  aside .list { overflow: auto; padding: 0 10px 14px; flex: 1; }
+  .proj { padding: 12px 14px; border-radius: 10px; cursor: pointer; margin-bottom: 4px; border: 1px solid transparent; }
+  .proj:hover { background: var(--panel2); }
+  .proj.active { background: var(--panel2); border-color: var(--accent); }
+  .proj b { display: block; font-weight: 600; }
+  .proj small { color: var(--muted); }
+  .section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); padding: 10px 14px 6px; }
+
+  main { overflow: auto; padding: 28px 34px; min-height: 0; }
+  .empty { max-width: 620px; margin: 60px auto; text-align: center; }
+  .empty h2 { font-size: 28px; margin: 0 0 8px; }
+  .empty p { color: var(--muted); font-size: 16px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 28px; text-align: left; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; cursor: pointer; }
+  .card:hover { border-color: var(--accent); }
+  .card .ic { font-size: 26px; }
+  .card b { display: block; margin: 8px 0 4px; }
+  .card span { color: var(--muted); font-size: 13px; }
+
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .title-row h2 { margin: 0; font-size: 26px; flex: 1; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 18px 0 26px; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 18px; }
+  .box h3 { margin: 0 0 12px; font-size: 16px; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 12px; align-items: end; }
+  .row label { margin-top: 0; }
+  .renders { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .render { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .render video, .render img { width: 100%; display: block; background: #000; aspect-ratio: 16/9; object-fit: contain; }
+  .render .meta { padding: 10px 12px; display: flex; gap: 8px; align-items: center; }
+  .render .meta span { flex: 1; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .render .meta button { padding: 5px 10px; font-size: 13px; }
+  .muted { color: var(--muted); }
+
+  .dock { grid-column: 1 / -1; border-top: 1px solid var(--line); background: var(--panel); }
+  .dock .bar { display: flex; align-items: center; gap: 12px; padding: 8px 18px; cursor: pointer; }
+  .dock .bar .status { flex: 1; font-size: 14px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); display: inline-block; margin-right: 8px; }
+  .dot.busy { background: var(--accent2); animation: pulse 1s infinite; }
+  .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .log { display: none; height: 220px; overflow: auto; margin: 0; padding: 10px 18px 14px; font: 13px/1.5 Consolas, "Cascadia Mono", monospace; color: #c9d1e3; white-space: pre-wrap; border-top: 1px solid var(--line); }
+  .dock.open .log { display: block; }
+
+  dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; padding: 26px; width: 560px; }
+  dialog::backdrop { background: #000a; }
+  dialog h2 { margin: 0 0 4px; }
+  .dlg-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+  .err { color: var(--bad); margin-top: 10px; min-height: 1.2em; }
+  .tabs { display: flex; gap: 6px; margin-top: 16px; }
+  .tabs button.on { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">SRK</div>
+    <div><h1>SRK HyperFrames</h1><div class="by">by Dr. M. Rajkumar · ShazVerse Technologies</div></div>
+    <div class="spacer"></div>
+    <button class="ghost" id="btnFolder">📁 Projects folder</button>
+    <button class="ghost" id="btnDoctor">🩺 System check</button>
+  </header>
+
+  <aside>
+    <div class="top">
+      <button class="primary" id="btnNew">＋ New video</button>
+      <button id="btnImport">Import project folder…</button>
+    </div>
+    <div class="section-title">Your projects</div>
+    <div class="list" id="list"></div>
+  </aside>
+
+  <main id="main"></main>
+
+  <div class="dock" id="dock">
+    <div class="bar" id="dockBar">
+      <span class="status"><span class="dot" id="dot"></span><span id="statusText">Ready</span></span>
+      <button class="ghost" id="btnCancel" style="display:none">Cancel</button>
+      <span class="muted" id="dockToggle">Show log ▲</span>
+    </div>
+    <pre class="log" id="log"></pre>
+  </div>
+</div>
+
+<dialog id="dlgNew">
+  <h2>New video</h2>
+  <div class="muted">Start from a style, or from your own footage.</div>
+  <div class="tabs">
+    <button class="on" data-tab="style">🎨 From a style</button>
+    <button data-tab="video">🎬 From my video</button>
+  </div>
+  <label>Project name</label>
+  <input id="newName" placeholder="e.g. clinic-intro" />
+  <div id="tabStyle">
+    <label>Starting style</label>
+    <select id="newExample">
+      <option value="blank">Blank canvas (works offline)</option>
+      <option value="warm-grain">Warm grain</option>
+      <option value="swiss-grid">Swiss grid</option>
+      <option value="kinetic-type">Kinetic type</option>
+      <option value="product-promo">Product promo</option>
+      <option value="vignelli">Vignelli</option>
+      <option value="nyt-graph">News-style graph</option>
+      <option value="decision-tree">Decision tree</option>
+      <option value="bar-chart-race">Bar chart race</option>
+      <option value="data-chart">Data chart</option>
+      <option value="flowchart">Flowchart</option>
+      <option value="logo-outro">Logo outro</option>
+      <option value="news-ticker">News ticker</option>
+      <option value="world-map">World map</option>
+      <option value="code-typing">Code typing</option>
+      <option value="__custom">Other catalog item…</option>
+    </select>
+    <input id="newCustom" placeholder="Catalog name, e.g. aurora" style="display:none;margin-top:8px" />
+  </div>
+  <div id="tabVideo" style="display:none">
+    <label>Video file</label>
+    <div style="display:flex;gap:8px"><input id="newVideo" readonly placeholder="Choose an MP4 / MOV / WebM" /><button id="btnPickVideo">Browse…</button></div>
+  </div>
+  <label>Shape</label>
+  <select id="newRes">
+    <option value="auto">Default (style or video's own shape)</option>
+    <option value="landscape">Landscape 1920×1080 (YouTube)</option>
+    <option value="portrait">Portrait 1080×1920 (Reels / Shorts)</option>
+    <option value="square">Square 1080×1080 (Instagram)</option>
+    <option value="landscape-4k">Landscape 4K</option>
+  </select>
+  <div class="err" id="newErr"></div>
+  <div class="dlg-actions">
+    <button id="btnNewCancel">Cancel</button>
+    <button class="primary" id="btnNewCreate">Create</button>
+  </div>
+</dialog>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fileUrl = (p) => encodeURI('file:///' + p.replace(/\\/g, '/').replace(/^\/+/, '')).replace(/#/g, '%23');
+let projects = [], current = null, activeJob = null, info = {};
+
+async function refresh(select) {
+  projects = await srk.projects();
+  if (select) current = select;
+  if (current && !projects.find((p) => p.name === current)) current = null;
+  renderList(); renderMain();
+}
+function renderList() {
+  $('list').innerHTML = projects.length ? projects.map((p) => `
+    <div class="proj ${p.name === current ? 'active' : ''}" data-name="${esc(p.name)}">
+      <b>${esc(p.name)}</b><small>${p.renders.length} render${p.renders.length === 1 ? '' : 's'} · ${new Date(p.modified).toLocaleDateString()}</small>
+    </div>`).join('') : '<div class="muted" style="padding:10px 14px">No projects yet.</div>';
+  document.querySelectorAll('.proj').forEach((el) => el.onclick = () => { current = el.dataset.name; renderList(); renderMain(); });
+}
+function renderMain() {
+  const p = projects.find((x) => x.name === current);
+  if (!p) {
+    $('main').innerHTML = `<div class="empty">
+      <h2>Make videos with HTML</h2>
+      <p>Create a project, edit it live in the studio, and render a finished MP4 — all on this PC.</p>
+      <div class="cards">
+        <div class="card" data-act="new"><div class="ic">🎨</div><b>Start from a style</b><span>Pick a ready look and change the words and colours.</span></div>
+        <div class="card" data-act="video"><div class="ic">🎬</div><b>Edit my footage</b><span>Bring in your own video and add titles, captions and effects.</span></div>
+        <div class="card" data-act="setup"><div class="ic">⚙️</div><b>First-time setup</b><span>Download the render browser once (about 150 MB).</span></div>
+      </div>
+      <p style="margin-top:28px;font-size:13px">Projects are saved in <a href="#" id="lnkRoot" style="color:var(--accent2)">${esc(info.root || '')}</a></p>
+    </div>`;
+    document.querySelectorAll('.card').forEach((c) => c.onclick = () => {
+      if (c.dataset.act === 'new') openNew('style');
+      if (c.dataset.act === 'video') openNew('video');
+      if (c.dataset.act === 'setup') { openLog(); srk.setupBrowser(); }
+    });
+    const l = $('lnkRoot'); if (l) l.onclick = (e) => { e.preventDefault(); srk.openRoot(); };
+    return;
+  }
+  $('main').innerHTML = `
+    <div class="title-row"><h2>${esc(p.name)}</h2></div>
+    <div class="actions">
+      <button class="primary" id="aPreview">▶ Open in studio</button>
+      <button id="aEdit">✏️ Edit index.html</button>
+      <button id="aFolder">📁 Open folder</button>
+      <button class="danger" id="aDelete">🗑 Delete</button>
+    </div>
+    <div class="box">
+      <h3>Render video</h3>
+      <div class="row">
+        <div><label>Format</label><select id="rFormat"><option value="mp4">MP4 (share anywhere)</option><option value="webm">WebM (transparent)</option><option value="mov">MOV ProRes (editing)</option><option value="gif">GIF</option></select></div>
+        <div><label>Quality</label><select id="rQuality"><option value="draft">Draft (fast)</option><option value="looks" selected>Standard</option><option value="delivery">High (final delivery)</option></select></div>
+        <div><label>Frame rate</label><select id="rFps"><option value="">Project default</option><option>24</option><option>25</option><option>30</option><option>60</option></select></div>
+        <button class="primary" id="aRender">Render</button>
+      </div>
+    </div>
+    <div class="box">
+      <h3>Renders</h3>
+      ${p.renders.length ? `<div class="renders">${p.renders.map((r) => `
+        <div class="render">
+          ${/\.gif$/i.test(r.name) ? `<img src="${fileUrl(r.path)}">` : /\.mov$/i.test(r.name) ? `<div style="aspect-ratio:16/9;display:grid;place-items:center;background:#000" class="muted">MOV file</div>` : `<video src="${fileUrl(r.path)}" controls preload="metadata"></video>`}
+          <div class="meta"><span title="${esc(r.name)}">${esc(r.name)}</span>
+            <button data-open="${esc(r.path)}">Play</button><button data-show="${esc(r.path)}">Show</button></div>
+        </div>`).join('')}</div>` : '<div class="muted">No renders yet — press Render above.</div>'}
+    </div>`;
+  $('aPreview').onclick = () => srk.preview(p.name);
+  $('aEdit').onclick = () => srk.edit(p.name);
+  $('aFolder').onclick = () => srk.openPath(p.dir);
+  $('aDelete').onclick = async () => { if (await srk.remove(p.name)) { current = null; refresh(); } };
+  $('aRender').onclick = async () => {
+    const r = await srk.render({ name: p.name, format: $('rFormat').value, quality: $('rQuality').value, fps: $('rFps').value });
+    await refresh();
+    if (!r.ok) openLog();
+  };
+  document.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => srk.openPath(b.dataset.open));
+  document.querySelectorAll('[data-show]').forEach((b) => b.onclick = () => srk.showItem(b.dataset.show));
+}
+
+// ---------- new project dialog ----------
+let newTab = 'style';
+function setTab(t) {
+  newTab = t;
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+  $('tabStyle').style.display = t === 'style' ? '' : 'none';
+  $('tabVideo').style.display = t === 'video' ? '' : 'none';
+}
+function openNew(tab) { $('newErr').textContent = ''; $('newName').value = ''; $('newVideo').value = ''; setTab(tab || 'style'); $('dlgNew').showModal(); $('newName').focus(); }
+document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => setTab(b.dataset.tab));
+$('newExample').onchange = () => { $('newCustom').style.display = $('newExample').value === '__custom' ? '' : 'none'; };
+$('btnPickVideo').onclick = async () => { const v = await srk.pickVideo(); if (v) { $('newVideo').value = v; if (!$('newName').value) $('newName').value = v.split(/[\\/]/).pop().replace(/\.[^.]+$/, ''); } };
+$('btnNewCancel').onclick = () => $('dlgNew').close();
+$('btnNewCreate').onclick = async () => {
+  const opts = { name: $('newName').value, resolution: $('newRes').value };
+  if (newTab === 'video') { if (!$('newVideo').value) { $('newErr').textContent = 'Please choose a video.'; return; } opts.video = $('newVideo').value; }
+  else opts.example = $('newExample').value === '__custom' ? $('newCustom').value.trim() : $('newExample').value;
+  $('btnNewCreate').disabled = true; $('newErr').textContent = 'Creating…';
+  const r = await srk.create(opts);
+  $('btnNewCreate').disabled = false;
+  if (!r.ok) { $('newErr').textContent = r.error; return; }
+  $('dlgNew').close(); refresh(r.name);
+};
+
+// ---------- log dock ----------
+function openLog() { $('dock').classList.add('open'); $('dockToggle').textContent = 'Hide log ▼'; }
+$('dockBar').onclick = (e) => {
+  if (e.target.id === 'btnCancel') return;
+  const open = $('dock').classList.toggle('open');
+  $('dockToggle').textContent = open ? 'Hide log ▼' : 'Show log ▲';
+};
+$('btnCancel').onclick = () => { if (activeJob) srk.cancel(activeJob); };
+const appendLog = (t) => { const l = $('log'); l.textContent += t + '\n'; if (l.textContent.length > 200000) l.textContent = l.textContent.slice(-150000); l.scrollTop = l.scrollHeight; };
+srk.on('job', ({ jobId, title }) => {
+  if (!jobId.startsWith('preview-')) { activeJob = jobId; $('btnCancel').style.display = ''; }
+  $('dot').className = 'dot busy'; $('statusText').textContent = title + '…'; appendLog('\n━━ ' + title + ' ━━');
+});
+srk.on('log', ({ line }) => {
+  appendLog(line);
+  const m = line.match(/(\d{1,3})%/); if (m && activeJob) $('statusText').textContent = $('statusText').textContent.replace(/(…| \d+%)$/, '') + ' ' + m[1] + '%';
+});
+srk.on('jobdone', ({ jobId, ok, file }) => {
+  if (jobId === activeJob) { activeJob = null; $('btnCancel').style.display = 'none'; }
+  if (jobId.startsWith('preview-') && ok) return;
+  $('dot').className = 'dot ' + (ok ? 'ok' : 'bad');
+  $('statusText').textContent = ok ? (file ? 'Done — saved ' + file.split(/[\\/]/).pop() : 'Done') : 'Something went wrong — open the log for details';
+});
+
+$('btnNew').onclick = () => openNew('style');
+$('btnImport').onclick = async () => { const r = await srk.importFolder(); if (r.ok) refresh(r.name); else if (r.error) alert(r.error); };
+$('btnFolder').onclick = () => srk.openRoot();
+$('btnDoctor').onclick = () => { openLog(); srk.doctor(); };
+
+(async () => { info = await srk.info(); refresh(); })();
+</script>
+</body>
+</html>

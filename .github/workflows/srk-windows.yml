@@ -1,0 +1,56 @@
+name: Build SRK HyperFrames (Windows 11)
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps/windows/**', '.github/workflows/srk-windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows 11 installer
+    runs-on: windows-latest
+    defaults:
+      run: { working-directory: apps/windows }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install
+      - run: npm version 1.0.${{ github.run_number }} --no-git-tag-version --allow-same-version
+      - name: Smoke test the HyperFrames engine
+        shell: pwsh
+        run: |
+          node node_modules/hyperframes/bin/hyperframes.mjs --version
+          node -e "console.log(require('ffmpeg-static')); console.log(require('ffprobe-static').path)"
+      - run: npm run dist
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SRK-HyperFrames-Windows
+          path: |
+            apps/windows/dist/SRK-HyperFrames-Setup-*.exe
+            apps/windows/dist/SRK-HyperFrames-Portable-*.exe
+
+  release:
+    name: Publish release
+    needs: [windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: SRK HyperFrames v1.0.${{ github.run_number }}
+          body: |
+            **SRK HyperFrames** — by Dr. M. Rajkumar · ShazVerse Technologies
+
+            💻 **Windows 11:** `SRK-HyperFrames-Setup-….exe` (installer) or `SRK-HyperFrames-Portable-….exe` (no install).
+
+            First launch: click **First-time setup** once to download the render browser (~150 MB, needs internet).
+            Built on HyperFrames by HeyGen (Apache 2.0).
+          files: out/*
